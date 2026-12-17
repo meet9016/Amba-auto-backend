@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import { env } from "./config/env";
+import { env, corsOriginCallback } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import authRoutes from "./routes/auth.routes";
 import publicRoutes from "./routes/public.routes";
@@ -19,12 +19,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: [
-      env.customerUrl,
-      env.adminUrl,
-      "http://localhost:3000",
-      "http://localhost:3001",
-    ],
+    origin: corsOriginCallback,
     credentials: true,
   })
 );
