@@ -901,17 +901,58 @@ router.get(
         .sort({ createdAt: -1 })
     );
     const ids = dealers.map((d) => d.id);
-    const [profileMap, bidCounts, highestCounts] = await Promise.all([
+    const [profileMap, allDealerBids, highestCounts, wonRows] = await Promise.all([
       mapByField(DealerProfileModel, "userId", ids),
-      countByField(BidModel, "dealerId", ids),
+      ids.length > 0
+        ? BidModel.find({ dealerId: { $in: ids } }).select("dealerId auctionId")
+        : Promise.resolve([]),
       countByField(AuctionModel, "highestBidderId", ids),
+      ids.length > 0
+        ? AuctionModel.aggregate([
+            {
+              $match: {
+                highestBidderId: { $in: ids },
+                status: AuctionStatus.APPROVED,
+              },
+            },
+            { $group: { _id: "$highestBidderId", count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
     ]);
+
+    const bidAuctionIds = Array.from(
+      new Set(allDealerBids.map((b) => String(b.auctionId)).filter(Boolean))
+    );
+    const existingAuctionDocs =
+      bidAuctionIds.length > 0
+        ? await AuctionModel.find({ _id: { $in: bidAuctionIds } }).select("_id")
+        : [];
+    const existingAuctionIdSet = new Set(existingAuctionDocs.map((a) => String(a._id)));
+
+    const validBidCounts = new Map<string, number>();
+    const dealerAuctionSets = new Map<string, Set<string>>();
+    for (const bid of allDealerBids) {
+      const auctionId = String(bid.auctionId);
+      if (!existingAuctionIdSet.has(auctionId)) continue;
+      const dealerId = String(bid.dealerId);
+      validBidCounts.set(dealerId, (validBidCounts.get(dealerId) ?? 0) + 1);
+      const set = dealerAuctionSets.get(dealerId) ?? new Set<string>();
+      set.add(auctionId);
+      dealerAuctionSets.set(dealerId, set);
+    }
+
+    const wonCounts = new Map<string, number>();
+    for (const row of wonRows) {
+      wonCounts.set(String(row._id), Number(row.count));
+    }
 
     const data = dealers.map((d) => ({
       ...d,
       dealerProfile: profileMap.get(d.id) ?? null,
       _count: {
-        bids: bidCounts.get(d.id) ?? 0,
+        bids: validBidCounts.get(d.id) ?? 0,
+        auctionsBid: dealerAuctionSets.get(d.id)?.size ?? 0,
+        won: wonCounts.get(d.id) ?? 0,
         highestIn: highestCounts.get(d.id) ?? 0,
       },
     }));

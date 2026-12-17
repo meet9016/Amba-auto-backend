@@ -97,7 +97,7 @@ router.post(
     z.object({
       vehicleId: z.string().uuid(),
       preferredDate: z.string().datetime().optional(),
-      phone: z.string().min(7).max(20),
+      phone: z.string().min(7).max(20).optional(),
       customerNotes: z.string().max(800).optional(),
     })
   ),
@@ -141,12 +141,15 @@ router.post(
       );
     }
 
+    const customerDoc = await UserModel.findById(customerId).select("phone");
+    const contactPhone = req.body.phone?.trim() || customerDoc?.phone?.trim() || "N/A";
+
     const createdDoc = await BookingModel.create({
       bookingCode: generateBookingCode(),
       vehicleId: vehicle.id,
       customerId,
       preferredDate: req.body.preferredDate ? new Date(req.body.preferredDate) : null,
-      phone: req.body.phone.trim(),
+      phone: contactPhone,
       customerNotes: req.body.customerNotes?.trim() ?? null,
       status: BookingStatus.PENDING,
     });
