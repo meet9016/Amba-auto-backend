@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import { env, corsOptions } from "./config/env";
+import { env, corsOptions, isAllowedOrigin } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import authRoutes from "./routes/auth.routes";
 import publicRoutes from "./routes/public.routes";
@@ -18,6 +18,16 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
+app.use((req, res, next) => {
+  if (
+    env.nodeEnv !== "production" &&
+    req.headers["access-control-request-private-network"] === "true" &&
+    isAllowedOrigin(req.headers.origin)
+  ) {
+    res.setHeader("Access-Control-Allow-Private-Network", "true");
+  }
+  next();
+});
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
 app.use(morgan("dev"));
