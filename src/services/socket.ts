@@ -1,7 +1,7 @@
 import http from "http";
 import { Server as SocketIOServer, Socket } from "socket.io";
 import { UserRole } from "../types/enums";
-import { corsOriginCallback } from "../config/env";
+import { corsOptions } from "../config/env";
 import { DealerProfileModel, UserModel } from "../models";
 import { verifyJwtToken } from "../middleware/auth";
 import { placeBid } from "./auction.service";
@@ -43,10 +43,7 @@ export function emitToAdmins(event: string, payload: unknown) {
 
 export function initSocketServer(httpServer: http.Server): SocketIOServer {
   io = new SocketIOServer(httpServer, {
-    cors: {
-      origin: corsOriginCallback,
-      credentials: true,
-    },
+    cors: corsOptions,
   });
 
   io.use(async (socket, next) => {

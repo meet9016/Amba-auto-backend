@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import { env, corsOriginCallback } from "./config/env";
+import { env, corsOptions } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import authRoutes from "./routes/auth.routes";
 import publicRoutes from "./routes/public.routes";
@@ -11,18 +11,15 @@ import dealerRoutes from "./routes/dealer.routes";
 import adminRoutes from "./routes/admin.routes";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
-app.use(
-  cors({
-    origin: corsOriginCallback,
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(morgan("dev"));
 app.use(express.json({ limit: "4mb" }));
 app.use(express.urlencoded({ extended: true }));
