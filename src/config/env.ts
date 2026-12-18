@@ -39,6 +39,7 @@ const configuredOrigins = new Set<string>([
   ...parseOrigins(env.adminUrl),
   ...parseOrigins(env.corsOrigins),
   "https://amba-auto.vercel.app",
+  "https://amba-auto-admin-panel.vercel.app",
   "http://localhost:3000",
   "http://localhost:3001",
   "http://127.0.0.1:3000",
